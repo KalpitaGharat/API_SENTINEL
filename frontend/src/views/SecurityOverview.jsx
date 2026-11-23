@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import KpiCards from '../components/KpiCards';
+import ExecutiveSecuritySummary from '../components/ExecutiveSecuritySummary';
 import SeverityDonutChart from '../components/SeverityDonutChart';
 import ScanActivityChart from '../components/ScanActivityChart';
 import RecentFindingsTable from '../components/RecentFindingsTable';
@@ -42,6 +43,9 @@ function SecurityOverviewContent({ setActivePage }) {
 
       {/* Row 1: 4 Equal-width KPI Cards */}
       <KpiCards />
+
+      {/* Row 1.2: Compact Executive Security Summary & Risk Posture */}
+      <ExecutiveSecuritySummary setActivePage={setActivePage} />
 
       {/* Row 1.5: NVIDIA Nemotron AI Spotlight Banner */}
       <div

@@ -139,6 +139,48 @@ class AnalyticsService:
             for k in sev_dist:
                 percentages[k] = 0.0
 
+        # Compute Executive Security Risk Indicators
+        open_critical = 0
+        open_high = 0
+        impacted_endpoints = set()
+        category_frequency: Dict[str, int] = {}
+
+        for entry in unique_findings_map.values():
+            if entry["endpoint"]:
+                impacted_endpoints.add(entry["endpoint"])
+            cat = entry["category"] or "General"
+            category_frequency[cat] = category_frequency.get(cat, 0) + 1
+
+            if not entry["is_resolved"]:
+                if entry["severity"] == "critical":
+                    open_critical += 1
+                elif entry["severity"] == "high":
+                    open_high += 1
+
+        top_attack_vector = "None"
+        if category_frequency:
+            top_attack_vector = max(category_frequency.items(), key=lambda x: x[1])[0]
+
+        resolution_rate = round((resolved_count / total_unique) * 100, 1) if total_unique > 0 else (100.0 if total_scans > 0 else 0.0)
+
+        if open_critical > 0:
+            threat_level = "CRITICAL EXPOSURE"
+        elif open_high > 0:
+            threat_level = "ELEVATED RISK"
+        elif unresolved_count > 0:
+            threat_level = "MODERATE RISK"
+        else:
+            threat_level = "SECURED" if total_scans > 0 else "NO AUDIT DATA"
+
+        executive_summary = {
+            "threat_level": threat_level,
+            "open_critical": open_critical,
+            "open_high": open_high,
+            "resolution_rate": resolution_rate,
+            "top_attack_vector": top_attack_vector,
+            "unique_endpoints_impacted": len(impacted_endpoints),
+        }
+
         return {
             "total_scans": total_scans,
             "total_unique_findings": total_unique,
@@ -149,4 +191,5 @@ class AnalyticsService:
             "unresolved_findings": unresolved_count,
             "total_resolved": resolved_count,
             "total_unresolved": unresolved_count,
+            "executive_summary": executive_summary,
         }

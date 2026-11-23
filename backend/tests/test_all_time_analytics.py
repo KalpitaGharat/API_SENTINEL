@@ -239,3 +239,55 @@ class TestAllTimeAnalytics:
         assert resp2.status_code == 200
         data2 = resp2.json()
         assert data2 == data1
+
+    def test_executive_security_summary_indicators(self, test_db):
+        """Executive risk indicators must accurately calculate threat level, attack vectors, and resolution velocity."""
+        scan = ScanRecord(id="scan-exec", target_url="https://production.api/v1", status="Completed")
+        test_db.add(scan)
+        test_db.commit()
+
+        # 1 Critical Open, 1 High Resolved, 1 Medium Open
+        f1 = FindingRecord(
+            id="fe-1",
+            scan_id="scan-exec",
+            vulnerability="Broken Object Level Authorization (BOLA)",
+            category="BOLA",
+            endpoint="/api/v1/orders/888",
+            severity="Critical",
+            status="Open",
+            description="BOLA flaw",
+            recommendation="Enforce auth",
+        )
+        f2 = FindingRecord(
+            id="fe-2",
+            scan_id="scan-exec",
+            vulnerability="Broken Object Property Level Authorization",
+            category="BOLA",
+            endpoint="/api/v1/users/admin",
+            severity="High",
+            status="Resolved",
+            description="BOPLA fixed",
+            recommendation="Filter fields",
+        )
+        f3 = FindingRecord(
+            id="fe-3",
+            scan_id="scan-exec",
+            vulnerability="Unrestricted Resource Consumption",
+            category="RATE_LIMIT",
+            endpoint="/api/v1/upload",
+            severity="Medium",
+            status="Open",
+            description="No rate limit",
+            recommendation="Add throttle",
+        )
+        test_db.add_all([f1, f2, f3])
+        test_db.commit()
+
+        analytics = AnalyticsService.get_all_time_analytics(test_db)
+        exec_summary = analytics["executive_summary"]
+        assert exec_summary["threat_level"] == "CRITICAL EXPOSURE"
+        assert exec_summary["open_critical"] == 1
+        assert exec_summary["open_high"] == 0
+        assert exec_summary["resolution_rate"] == 33.3  # 1 of 3 resolved
+        assert exec_summary["top_attack_vector"] == "BOLA"
+        assert exec_summary["unique_endpoints_impacted"] == 3

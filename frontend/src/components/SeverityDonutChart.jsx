@@ -65,19 +65,21 @@ export default function SeverityDonutChart() {
     return () => clearInterval(interval);
   }, [total]);
 
-  const segments = total === 0 ? [] : [
+  const legendTiers = [
     { id: 'crit', label: 'Critical', count: critCount, percent: critPct, color: '#FF4D5E' },
     { id: 'high', label: 'High', count: highCount, percent: highPct, color: '#FF8A1F' },
     { id: 'med', label: 'Medium', count: medCount, percent: medPct, color: '#FFD21F' },
     { id: 'low', label: 'Low', count: lowCount, percent: lowPct, color: '#00E5FF' },
-    ...(infoCount > 0 ? [{ id: 'info', label: 'Informational', count: infoCount, percent: infoPct, color: '#38BDF8' }] : []),
+    { id: 'info', label: 'Informational', count: infoCount, percent: infoPct, color: '#A78BFA' },
   ];
+
+  const segments = total === 0 ? [] : legendTiers.filter((s) => s.count > 0);
 
   // Geometry
   const radius = 60;
   const strokeWidth = 24;
   const circumference = 2 * Math.PI * radius;
-  const gap = total > 1 ? 3 : 0;
+  const gap = segments.length > 1 ? 3 : 0;
 
   let accumulatedPercent = 0;
   const renderedSegments = segments.map((seg, idx) => {
@@ -174,9 +176,9 @@ export default function SeverityDonutChart() {
           </div>
         </div>
 
-        {/* Legend with Counts and Percentages */}
+        {/* Legend with Counts and Percentages (All 5 Severity Tiers) */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: 1 }}>
-          {segments.map((seg) => (
+          {legendTiers.map((seg) => (
             <div 
               key={seg.id}
               style={{ 
@@ -186,9 +188,9 @@ export default function SeverityDonutChart() {
                 fontSize: '12px',
                 padding: '4px 6px',
                 borderRadius: '4px',
-                background: hoveredIdx === seg.idx ? 'rgba(0, 229, 255, 0.08)' : 'transparent',
+                background: hoveredIdx === seg.id ? 'rgba(0, 229, 255, 0.08)' : 'transparent',
               }}
-              onMouseEnter={() => setHoveredIdx(seg.idx)}
+              onMouseEnter={() => setHoveredIdx(seg.id)}
               onMouseLeave={() => setHoveredIdx(null)}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -196,7 +198,7 @@ export default function SeverityDonutChart() {
                 <span style={{ color: '#8AA4C8' }}>{seg.label}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span className="font-mono-code" style={{ color: '#FFFFFF', fontWeight: 700 }}>
+                <span className="font-mono-code" style={{ color: seg.count > 0 ? '#FFFFFF' : '#6482A6', fontWeight: 700 }}>
                   {seg.count}
                 </span>
                 <span style={{ color: '#6482A6', fontSize: '11px' }}>
@@ -225,18 +227,18 @@ export default function SeverityDonutChart() {
           fontSize: '0.74rem',
           color: '#6482A6',
           flexWrap: 'wrap',
-          gap: '6px',
+          gap: '8px',
         }}
       >
-        <div>
-          <span>Deduplicated from </span>
-          <strong className="font-mono-code" style={{ color: '#E8F1FF' }}>{totalOccurrences}</strong>
-          <span> detections</span>
-        </div>
-        <div style={{ display: 'flex', gap: '8px' }}>
-          <span>Resolved: <strong style={{ color: '#22C55E' }}>{resolvedCount}</strong></span>
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <span>Deduplicated from <strong className="font-mono-code" style={{ color: '#E8F1FF' }}>{totalOccurrences}</strong> occurrences ({totalScans} {totalScans === 1 ? 'scan' : 'scans'})</span>
           <span>•</span>
+          <span>Unique: <strong className="font-mono-code" style={{ color: '#00E5FF' }}>{total}</strong></span>
+        </div>
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
           <span>Open: <strong style={{ color: '#FF4D5E' }}>{unresolvedCount}</strong></span>
+          <span>•</span>
+          <span>Resolved: <strong style={{ color: '#22C55E' }}>{resolvedCount}</strong></span>
         </div>
       </div>
     </div>

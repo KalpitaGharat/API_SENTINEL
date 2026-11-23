@@ -387,5 +387,14 @@ test('Frontend Architecture & Build Integrity', async (t) => {
     // 3. ScanContext state and live refresh
     assert.ok(scanContextContent.includes('allTimeAnalytics'), 'ScanContext must provide allTimeAnalytics state');
     assert.ok(scanContextContent.includes('refreshAllTimeAnalytics'), 'ScanContext must provide refreshAllTimeAnalytics');
+
+    // 4. Executive Security Summary Component Integration
+    const execSummaryPath = path.join(frontendRoot, 'src', 'components', 'ExecutiveSecuritySummary.jsx');
+    const overviewPath = path.join(frontendRoot, 'src', 'views', 'SecurityOverview.jsx');
+    assert.ok(fs.existsSync(execSummaryPath), 'ExecutiveSecuritySummary.jsx must exist');
+    const execContent = fs.readFileSync(execSummaryPath, 'utf8');
+    const overviewContent = fs.readFileSync(overviewPath, 'utf8');
+    assert.ok(execContent.includes('Executive API Security Summary'), 'Executive summary must display title');
+    assert.ok(overviewContent.includes('ExecutiveSecuritySummary'), 'SecurityOverview must render ExecutiveSecuritySummary');
   });
 });

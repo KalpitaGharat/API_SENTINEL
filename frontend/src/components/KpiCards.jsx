@@ -9,7 +9,7 @@ import {
 import { useScanContext } from '../context/ScanContext';
 
 export default function KpiCards() {
-  const { scans, findings, allFindings } = useScanContext();
+  const { scans, findings, allFindings, allTimeAnalytics } = useScanContext();
 
   const safeScans = Array.isArray(scans) ? scans : [];
   const safeFindings = (Array.isArray(allFindings) && allFindings.length > 0)
@@ -17,30 +17,36 @@ export default function KpiCards() {
     : (Array.isArray(findings) ? findings : []);
 
   // 1. Metric: Total Scans
-  const totalScans = safeScans.length;
+  const totalScans = allTimeAnalytics?.total_scans ?? safeScans.length;
   const completedScans = safeScans.filter((s) => s.status === 'Completed').length;
-  const scanProgress = totalScans > 0 ? Math.round((completedScans / totalScans) * 100) : 90;
+  const scanProgress = totalScans > 0 ? Math.round((completedScans / totalScans) * 100) : (totalScans > 0 ? 100 : 0);
 
-  // 2. Metric: Open Findings (Open, Still Vulnerable, In Progress, Retest Failed)
-  const openFindings = safeFindings.filter((f) => {
-    const st = (f.status || '').toLowerCase();
-    return st === 'open' || st === 'still vulnerable' || st === 'in progress' || st === 'retest failed';
-  }).length;
-  const totalFindings = safeFindings.length > 0 ? safeFindings.length : 25;
-  const openProgress = totalFindings > 0 ? Math.round((openFindings / totalFindings) * 100) : 24;
+  // 2. Metric: Open Unique Findings (Open, Still Vulnerable, In Progress, Retest Failed)
+  const openFindings = allTimeAnalytics?.unresolved_findings !== undefined
+    ? allTimeAnalytics.unresolved_findings
+    : safeFindings.filter((f) => {
+        const st = (f.status || '').toLowerCase();
+        return st === 'open' || st === 'still vulnerable' || st === 'in progress' || st === 'retest failed';
+      }).length;
+
+  const totalFindings = allTimeAnalytics?.total_unique_findings !== undefined
+    ? allTimeAnalytics.total_unique_findings
+    : safeFindings.length;
+  const openProgress = totalFindings > 0 ? Math.round((openFindings / totalFindings) * 100) : 0;
 
   // 3. Metric: Verified Resolved (strictly status === 'resolved')
-  const resolvedFindings = safeFindings.filter((f) => (f.status || '').toLowerCase() === 'resolved').length;
+  const resolvedFindings = allTimeAnalytics?.resolved_findings !== undefined
+    ? allTimeAnalytics.resolved_findings
+    : safeFindings.filter((f) => (f.status || '').toLowerCase() === 'resolved').length;
   const resolvedProgress = totalFindings > 0 ? Math.round((resolvedFindings / totalFindings) * 100) : 0;
 
   // Needs Review count (explicitly identified and excluded from resolved)
   const needsReviewCount = safeFindings.filter((f) => (f.status || '').toLowerCase() === 'needs review').length;
 
   // 4. Metric: Verified Resolution Rate
-  const totalActionableFindings = safeFindings.length;
-  const resolutionRate = totalActionableFindings > 0 
-    ? Math.round((resolvedFindings / totalActionableFindings) * 100) 
-    : 0;
+  const resolutionRate = allTimeAnalytics?.executive_summary?.resolution_rate !== undefined
+    ? Math.round(allTimeAnalytics.executive_summary.resolution_rate)
+    : (totalFindings > 0 ? Math.round((resolvedFindings / totalFindings) * 100) : 0);
 
   // Counting animation
   const [counts, setCounts] = useState({

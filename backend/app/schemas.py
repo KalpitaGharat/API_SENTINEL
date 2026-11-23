@@ -676,6 +676,16 @@ class SeverityDistribution(BaseModel):
     informational: int = Field(0, description="Total unique informational vulnerabilities")
 
 
+class ExecutiveRiskIndicators(BaseModel):
+    """Key executive-level risk indicators derived from persisted security audits."""
+    threat_level: str = Field("SECURED", description="Overall executive risk rating (CRITICAL EXPOSURE, ELEVATED RISK, MODERATE RISK, SECURED)")
+    open_critical: int = Field(0, description="Active open critical vulnerabilities requiring immediate action")
+    open_high: int = Field(0, description="Active open high severity vulnerabilities")
+    resolution_rate: float = Field(0.0, description="Percentage of unique vulnerabilities verified resolved")
+    top_attack_vector: str = Field("None", description="Vulnerability category with greatest frequency")
+    unique_endpoints_impacted: int = Field(0, description="Count of distinct vulnerable endpoints")
+
+
 class AllTimeAnalyticsResponse(BaseModel):
     """Persistent all-time security analytics across all historical scans."""
     total_scans: int = Field(0, description="Total persisted scans conducted across all time")
@@ -687,6 +697,7 @@ class AllTimeAnalyticsResponse(BaseModel):
     unresolved_findings: int = Field(0, description="Total unique findings currently open or unresolved")
     total_resolved: Optional[int] = Field(None, description="Alias for resolved_findings")
     total_unresolved: Optional[int] = Field(None, description="Alias for unresolved_findings")
+    executive_summary: Optional[ExecutiveRiskIndicators] = Field(default_factory=ExecutiveRiskIndicators)
 
     @model_validator(mode="after")
     def sync_aliases(self) -> "AllTimeAnalyticsResponse":
